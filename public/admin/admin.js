@@ -36,15 +36,37 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('kpi-services').textContent = stats.length;
   }
 
-  async function chargerStats() {
+  let sessionTerminee = false; // session expirée : arrête les actualisations automatiques
+  let dateAffichee = null;
+  let derniereDemandeStats = 0;
+  let chiffresAffiches = false;
+
+  /** Affiche les statistiques de la date choisie. */
+  function chargerStats() {
+    dateAffichee = dateInput.value;
+    chiffresAffiches = false;
     tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Chargement...</td></tr>';
+    return lireStats();
+  }
+
+  // Actualisation automatique de la date affichée (et non de celle en cours de
+  // saisie). Regroupe les événements rapprochés.
+  let timerStats = null;
+  function actualiserStats() {
+    if (timerStats || sessionTerminee) return;
+    timerStats = setTimeout(() => { timerStats = null; lireStats(); }, 300);
+  }
+
+  /** En cas d'erreur, garde les chiffres de cette date s'ils sont déjà affichés. */
+  async function lireStats() {
+    const demande = ++derniereDemandeStats;
     try {
-      const res = await fetch(`/api/stats?date=${dateInput.value}`);
-      if (!res.ok) throw new Error(`Erreur HTTP: ${res.status}`);
-      const stats = await res.json();
-      const services = await fetch('/api/services').then(r => r.json()).catch(() => []);
+      const stats = await API.get(`/api/stats?date=${dateAffichee}`);
+      const services = await API.get('/api/services').catch(() => []);
+      if (demande !== derniereDemandeStats) return; // une demande plus récente est en cours
       const libelles = Object.fromEntries(services.map(x => [x.code, x.libelle]));
       majKpis(stats || []);
+      chiffresAffiches = true;
 
       if (!stats || stats.length === 0) {
         tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Aucune donnée pour cette date.</td></tr>';
@@ -67,6 +89,8 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     } catch (e) {
       console.error(e);
+      if (e.statut === 401) sessionTerminee = true;
+      if (chiffresAffiches || demande !== derniereDemandeStats) return;
       majKpis([]);
       tbody.innerHTML = '<tr><td colspan="4" class="empty-state texte-erreur">Erreur lors du chargement des statistiques.</td></tr>';
     }
@@ -391,7 +415,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let dernierChargement = 0;
-  let sessionTerminee = false;
 
   async function chargerOuverts() {
     if (sessionTerminee) return;
@@ -431,19 +454,23 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.disabled = true;
     try {
       await apiCall(`/api/tickets/${t.date}/${t.numero}/cloturer`, 'POST');
-      chargerStats();
+      actualiserStats();
     } catch (e) {
       alert(e.message);
     }
     chargerOuverts();
   }
 
-  // Temps réel : la liste suit les débuts et fins de traitement. « bienvenue »
-  // (connexion ou reconnexion) rattrape les changements manqués.
+  // Temps réel : la liste suit les débuts et fins de traitement, les statistiques
+  // suivent les clôtures de la date affichée. « bienvenue » (connexion ou
+  // reconnexion) rattrape les changements manqués.
   connecterTempsReel(
-    (ev) => { if (['bienvenue', 'traitement', 'cloture'].includes(ev.type)) chargerOuverts(); },
+    (ev) => {
+      if (['bienvenue', 'traitement', 'cloture'].includes(ev.type)) chargerOuverts();
+      if (ev.type === 'bienvenue' || (ev.type === 'cloture' && ev.ticket.date === dateAffichee)) actualiserStats();
+    },
     null,
-    chargerOuverts // repli polling 2 s
+    () => { chargerOuverts(); actualiserStats(); } // repli polling 2 s
   );
 
   // Initial load
