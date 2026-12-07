@@ -105,6 +105,10 @@ autres postes utiliseront. Laissez cette fenêtre ouverte.
 Pour un fonctionnement **permanent** (démarrage automatique au boot, redémarrage
 après plantage), préférez l'étape 8.
 
+Ouvrez ensuite `/admin/`, connectez-vous et donnez un **code personnel** à chaque
+agent (Agents → Modifier, 6 caractères minimum). **Sans code, un agent ne peut pas
+ouvrir le poste.** À faire aussi lors de la mise à jour d'une installation existante.
+
 ### 8) (Recommandé) Installer en service Windows
 Pour que le serveur tourne tout le temps sans fenêtre ouverte :
 1. Téléchargez **NSSM** sur <https://nssm.cc/> et placez `nssm.exe` dans le
@@ -136,7 +140,8 @@ par la même adresse — rien à configurer.
 ```
 chrome.exe --kiosk --app=http://192.168.x.x:3000/borne/
 ```
-Sur le poste agent, on peut préciser l'agent et le guichet dans l'URL :
+Sur le poste agent, on peut pré-remplir le matricule et le guichet dans l'URL
+(l'agent saisit toujours son code) :
 ```
 http://192.168.x.x:3000/poste/?matricule=A001&guichet=1
 ```
@@ -153,7 +158,7 @@ http://192.168.x.x:3000/poste/?matricule=A001&guichet=1
 - **Ne pas laisser `root` sans mot de passe.** Créez un utilisateur MySQL dédié :
   ```sql
   CREATE USER 'file_app'@'localhost' IDENTIFIED BY 'un_mot_de_passe_solide';
-  GRANT SELECT, INSERT, UPDATE, DELETE ON file_attente.* TO 'file_app'@'localhost';
+  GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON file_attente.* TO 'file_app'@'localhost';
   FLUSH PRIVILEGES;
   ```
   puis dans `config.env.bat` : `set MYSQL_USER=file_app` et
@@ -163,7 +168,9 @@ http://192.168.x.x:3000/poste/?matricule=A001&guichet=1
   service Windows, relancez `6-installer-service.bat` en administrateur, puis
   `nssm restart FileAttente`.
 - Les échanges sont en HTTP non chiffré : utilisez un mot de passe réservé à cet
-  usage. La borne et le poste agent ne demandent pas de connexion.
+  usage. Seuls la borne et l'écran mural s'ouvrent sans connexion.
+- **Code oublié** : donnez-en un nouveau dans `/admin/`. L'agent est aussitôt
+  déconnecté des postes ouverts avec l'ancien code.
 - Le serveur Node écoute sur `0.0.0.0` (tout le réseau). Si vous voulez le
   restreindre, ajustez `HOST` dans `config.env.bat`.
 - MySQL n'a pas besoin d'être exposé au réseau : il reste sur `localhost`, seul

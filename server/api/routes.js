@@ -11,15 +11,16 @@ const { NB_APPELS_RECENTS, DELAI_ABANDON_MIN } = require('../config');
  * Statistiques). Aucune requête SQL, aucune règle de gestion ici.
  *
  * @param {object} ctx  contexte assemblé (voir contexte.js)
- * @param {object} auth authentification de l'administration (voir authAdmin.js)
+ * @param {object} auth authentification administrateur et agent (voir auth.js)
  */
 function creerRoutes(ctx, auth) {
-  const { gestionnaire, statistiques, dao, marque } = ctx;
+  const { gestionnaire, statistiques, dao, marque, codes } = ctx;
   const r = express.Router();
 
-  // Connexion administrateur, puis garde : tout ce qui n'est pas explicitement
-  // public (borne, poste, mural) exige une session.
-  r.use('/admin', auth.routes);
+  // Connexions, puis garde : tout ce qui n'est pas explicitement public
+  // (borne, mural) exige une session agent ou administrateur.
+  r.use('/admin', auth.routesAdmin);
+  r.use('/poste', auth.routesPoste);
   r.use(auth.protegerApi);
 
   // Enveloppe async : erreurs métier → 400, autres → 500.
@@ -40,8 +41,8 @@ function creerRoutes(ctx, auth) {
   }));
 
   r.get('/agents', geree(async (req, res) => {
-    const agents = await dao.agentDAO.tous();
-    res.json(agents.map((a) => a.versJSON()));
+    const [agents, avecCode] = await Promise.all([dao.agentDAO.tous(), codes.agentsAvecCode()]);
+    res.json(agents.map((a) => ({ ...a.versJSON(), codeDefini: avecCode.has(a.matricule) })));
   }));
 
   r.get('/guichets', geree(async (req, res) => {
@@ -77,21 +78,29 @@ function creerRoutes(ctx, auth) {
 
   // --- Admin CRUD : Agents ---
   r.post('/agents', geree(async (req, res) => {
-    const { matricule, nom } = req.body || {};
+    const { matricule, nom, code } = req.body || {};
     if (!matricule || !nom) return res.status(400).json({ erreur: 'matricule et nom requis' });
+    if (code) codes.valider(code); // avant toute écriture
     await dao.agentDAO.creer(matricule, nom);
+    if (code) await codes.definir(matricule, code);
     res.status(201).json({ ok: true });
   }));
 
   r.put('/agents/:matricule', geree(async (req, res) => {
-    const { nom } = req.body || {};
+    const { nom, code } = req.body || {};
+    if (code) codes.valider(code); // avant toute écriture
     await dao.agentDAO.modifier(req.params.matricule, nom);
+    if (code) {
+      await codes.definir(req.params.matricule, code);
+      auth.revoquerAgent(req.params.matricule);
+    }
     res.json({ ok: true });
   }));
 
   r.delete('/agents/:matricule', geree(async (req, res) => {
     try {
       await dao.agentDAO.supprimer(req.params.matricule);
+      auth.revoquerAgent(req.params.matricule);
       res.json({ ok: true });
     } catch (e) {
       if (e.message.includes('FOREIGN KEY') || e.code === 'SQLITE_CONSTRAINT_FOREIGNKEY' || e.errno === 1451) {
@@ -164,9 +173,7 @@ function creerRoutes(ctx, auth) {
 
   // --- POSTE AGENT : sa file d'attente ---
   r.get('/file', geree(async (req, res) => {
-    const { matricule } = req.query;
-    if (!matricule) return res.status(400).json({ erreur: 'matricule requis' });
-    const file = await gestionnaire.fileDeAgent(matricule);
+    const file = await gestionnaire.fileDeAgent(req.matricule); // agent connecté
     res.json(file.map((t) => t.versJSON()));
   }));
 
@@ -180,11 +187,9 @@ function creerRoutes(ctx, auth) {
 
   // --- POSTE AGENT : appeler le suivant (opération 6.1 appelerSuivant) ---
   r.post('/appeler', geree(async (req, res) => {
-    const { matricule, guichet } = req.body || {};
-    if (!matricule || !guichet) {
-      return res.status(400).json({ erreur: 'matricule et guichet requis' });
-    }
-    const ticket = await gestionnaire.appelerSuivant(matricule, Number(guichet));
+    const { guichet } = req.body || {};
+    if (!guichet) return res.status(400).json({ erreur: 'guichet requis' });
+    const ticket = await gestionnaire.appelerSuivant(req.matricule, Number(guichet));
     // Fragment « alt » de la séquence n°1 : aucun ticket → message « aucun ».
     if (!ticket) return res.json({ ticket: null, message: 'Aucun ticket en attente' });
     res.json({ ticket: ticket.versJSON() });

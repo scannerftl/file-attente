@@ -234,10 +234,3 @@
 }
 .msg-duree { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texte-2); align-self: flex-end; }
 .msg-duree .champ { width: 72px; height: 32px; }
-
-/* Écran de connexion */
-.connexion { display: grid; place-items: center; padding: 72px 16px; }
-.connexion-carte { width: 100%; max-width: 380px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
-.connexion-carte h1 { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
-.connexion-carte label { font-size: 13px; font-weight: 600; color: var(--texte-2); }
-.connexion-message { min-height: 20px; margin: 0; font-size: 14px; color: var(--danger); }

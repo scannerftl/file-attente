@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS Habilitation (
   FOREIGN KEY (code_service) REFERENCES Service(code_service) ON DELETE CASCADE
 );
 
+-- --- Codes de connexion au poste agent (empreinte salée, jamais le code) ---
+CREATE TABLE IF NOT EXISTS CodeAgent (
+  matricule TEXT PRIMARY KEY,
+  empreinte TEXT NOT NULL,
+  FOREIGN KEY (matricule) REFERENCES Agent(matricule) ON DELETE CASCADE
+);
+
 -- --- Guichets physiques ---
 CREATE TABLE IF NOT EXISTS Guichet (
   numero INTEGER PRIMARY KEY,

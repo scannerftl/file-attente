@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function sousTitreItem(type, item) {
     if (type === 'services') return `${item.code} · durée cible ${item.dureeCible} min`;
-    if (type === 'agents') return `${item.matricule}${item.services && item.services.length ? ' · ' + item.services.join(', ') : ''}`;
+    if (type === 'agents') return `${item.matricule} · ${item.codeDefini ? 'code défini' : 'aucun code : connexion impossible'}`;
     return item.etat === 'ouvert' ? 'Ouvert' : 'Fermé';
   }
 
@@ -195,7 +195,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <input type="number" id="edit-extra" value="${item.dureeCible}" placeholder="Durée (min)">
       `;
     } else if (type === 'agents') {
-      inputsHTML = `<input type="text" id="edit-name" value="${item.nom}" placeholder="Nom complet" required>`;
+      inputsHTML = `
+        <input type="text" id="edit-name" value="${item.nom}" placeholder="Nom complet" required>
+        <input type="password" id="edit-code" placeholder="Nouveau code (vide = inchangé)" aria-label="Nouveau code du poste" minlength="6" maxlength="64" autocomplete="new-password">
+      `;
     } else if (type === 'guichets') {
       inputsHTML = `
         <select id="edit-name">
@@ -227,6 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
         body.libelle = name; body.dureeCible = extraInput ? Number(extraInput.value) : undefined;
       } else if (type === 'agents') {
         body.nom = name;
+        body.code = document.getElementById('edit-code').value || undefined;
       } else if (type === 'guichets') {
         body.etat = name;
       }
@@ -261,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
       inputsHTML = `
         <input type="text" id="add-id" placeholder="Matricule (ex: A001)" required>
         <input type="text" id="add-name" placeholder="Nom complet" required>
+        <input type="password" id="add-code" placeholder="Code du poste (6 caractères min.)" aria-label="Code du poste" minlength="6" maxlength="64" autocomplete="new-password" required>
       `;
     } else if (type === 'guichets') {
       inputsHTML = `
@@ -294,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (type === 'services') {
         body.code = id; body.libelle = name; body.dureeCible = extraInput ? extraInput.value : undefined;
       } else if (type === 'agents') {
-        body.matricule = id; body.nom = name;
+        body.matricule = id; body.nom = name; body.code = document.getElementById('add-code').value;
       } else if (type === 'guichets') {
         body.numero = id; body.etat = name;
       }

@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS Habilitation (
   FOREIGN KEY (code_service) REFERENCES Service(code_service) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS CodeAgent (
+  matricule VARCHAR(10)  NOT NULL PRIMARY KEY,
+  empreinte VARCHAR(255) NOT NULL,            -- empreinte salée, jamais le code
+  FOREIGN KEY (matricule) REFERENCES Agent(matricule) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS Guichet (
   numero INT         NOT NULL PRIMARY KEY,
   etat   VARCHAR(10) NOT NULL DEFAULT 'ouvert'

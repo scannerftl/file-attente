@@ -15,12 +15,14 @@ const AgentDAO = require('./dao/AgentDAO');
 const HabilitationDAO = require('./dao/HabilitationDAO');
 const ServiceDAO = require('./dao/ServiceDAO');
 const GuichetDAO = require('./dao/GuichetDAO');
+const CodeAgentDAO = require('./dao/CodeAgentDAO');
 const MarqueDAO = require('./dao/MarqueDAO');
 
 const GestionHabilitation = require('./metier/GestionHabilitation');
 const ServiceNotification = require('./metier/ServiceNotification');
 const GestionnaireFile = require('./metier/GestionnaireFile');
 const Statistiques = require('./metier/Statistiques');
+const GestionCodeAgent = require('./metier/GestionCodeAgent');
 const GestionMarque = require('./metier/GestionMarque');
 const path = require('path');
 
@@ -50,6 +52,7 @@ async function creerContexte(opts = {}) {
 
   // Couche métier
   const habilitation = new GestionHabilitation(habilitationDAO);
+  const codes = new GestionCodeAgent(new CodeAgentDAO(cnx));
   const notification = new ServiceNotification();
   const gestionnaire = new GestionnaireFile({
     ticketDAO,
@@ -67,6 +70,7 @@ async function creerContexte(opts = {}) {
     connexion: cnx,
     dao: { ticketDAO, agentDAO, habilitationDAO, serviceDAO, guichetDAO },
     habilitation,
+    codes,
     notification,
     gestionnaire,
     statistiques,

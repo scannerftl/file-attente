@@ -20,13 +20,27 @@
     <span class="barre-titre">Poste agent — <span id="titre-guichet">Guichet ?</span></span>
     <div class="barre-actions">
       <span id="badge" class="badge-connexion">connexion…</span>
+      <button id="btn-deconnexion" class="btn btn-secondaire btn-s cachee" type="button">Déconnexion</button>
       <button id="btn-theme" class="btn-icone" type="button"></button>
     </div>
   </header>
 
-  <!-- Le poste est rattaché à un agent + un guichet (contexte du poste). -->
+  <main id="ecran-connexion" class="connexion cachee">
+    <form id="form-connexion" class="carte connexion-carte">
+      <h1>Poste agent</h1>
+      <label for="matricule">Matricule</label>
+      <input type="text" id="matricule" class="champ" autocomplete="off" autocapitalize="characters" maxlength="10" required />
+      <label for="code">Code personnel</label>
+      <input type="password" id="code" class="champ" autocomplete="off" required />
+      <button id="btn-connexion" class="btn btn-primaire" type="submit">Se connecter</button>
+      <p id="connexion-message" class="connexion-message" role="alert"></p>
+      <p class="connexion-aide">Votre code vous est attribué par le responsable de l'agence.</p>
+    </form>
+  </main>
+
+  <div id="ecran-poste" class="cachee">
+  <!-- Le poste est rattaché à un agent (connecté) + un guichet (contexte du poste). -->
   <div class="poste-config">
-    <label>Agent <select id="sel-agent" class="champ"></select></label>
     <label>Guichet <select id="sel-guichet" class="champ"></select></label>
   </div>
 
@@ -63,6 +77,7 @@
       <p id="file-vide" class="vide cachee">Aucun ticket en attente.</p>
     </section>
   </main>
+  </div>
 
   <script src="/shared/api.js"></script>
   <script src="/poste/poste.js"></script>

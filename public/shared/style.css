@@ -449,3 +449,11 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 @keyframes pulsation { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .veille-appel { animation: none; } }
+
+/* ---------- Écran de connexion (administration, poste agent) ---------- */
+.connexion { display: grid; place-items: center; padding: 72px 16px; }
+.connexion-carte { width: 100%; max-width: 380px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.connexion-carte h1 { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+.connexion-carte label { font-size: 13px; font-weight: 600; color: var(--texte-2); }
+.connexion-message { min-height: 20px; margin: 0; font-size: 14px; color: var(--danger); }
+.connexion-aide { margin: 0; font-size: 13px; color: var(--texte-2); }

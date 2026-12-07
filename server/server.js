@@ -31,7 +31,7 @@ function adressesLAN() {
 const config = require('./config');
 const { creerContexte } = require('./contexte');
 const { creerRoutes } = require('./api/routes');
-const { creerAuthAdmin } = require('./api/authAdmin');
+const { creerAuth } = require('./api/auth');
 const { brancherWebSocket } = require('./ws/notificationWS');
 const { demarrerJobs } = require('./jobs/planificateur');
 
@@ -50,7 +50,7 @@ async function demarrer() {
   const app = express();
   // Limite relevée : la personnalisation client peut contenir des images (logo, visuels).
   app.use(express.json({ limit: '12mb' }));
-  const auth = creerAuthAdmin({ motDePasse: config.ADMIN_PASSWORD });
+  const auth = creerAuth(ctx, { motDePasse: config.ADMIN_PASSWORD });
   app.use('/api', creerRoutes(ctx, auth));
 
   // Médias publicitaires envoyés depuis l'administration. Un SVG ouvert

@@ -37,7 +37,7 @@ fidèlement les modèles (MCT/MOT, diagramme de classes, séquences, états, con
 | Interface | URL | Rôle |
 | --- | --- | --- |
 | 🎟️ **Borne** | `/borne/` | Le client choisit un service et retire un ticket numéroté |
-| 👩‍💼 **Poste agent** | `/poste/` | L'agent (avec son guichet) appelle le suivant, signale le client présent et clôture les tickets |
+| 👩‍💼 **Poste agent** | `/poste/` | L'agent (avec son guichet) appelle le suivant, signale le client présent et clôture les tickets (connexion par matricule et code personnel) |
 | 📺 **Écran mural** | `/mural/` | Affiche le ticket appelé et les derniers appels, actualisé en temps réel |
 | 📊 **Administration** | `/admin/` | Statistiques du jour, services, agents, guichets, habilitations, purge des abandons (protégée par mot de passe, voir `ADMIN_PASSWORD`) |
 
@@ -165,6 +165,10 @@ Puis ouvrir dans un navigateur :
 - Poste agent : <http://localhost:3000/poste/>
 - Écran mural : <http://localhost:3000/mural/>
 - Administration : <http://localhost:3000/admin/>
+
+> 🔑 **Première utilisation** : démarrez avec `ADMIN_PASSWORD='…' npm start`, puis donnez un
+> code (6 caractères minimum) à chaque agent dans `/admin/` → Agents → Modifier. Sans code,
+> un agent ne peut pas ouvrir le poste.
 
 > 💡 **Démo** : ouvrez la borne, le poste et l'écran mural côte à côte. Prenez un ticket
 > sur la borne → il apparaît dans la file du poste ; cliquez « Appeler le suivant » →
