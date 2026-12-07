@@ -169,6 +169,8 @@ http://192.168.x.x:3000/poste/?matricule=A001&guichet=1
   `nssm restart FileAttente`.
 - Les échanges sont en HTTP non chiffré : utilisez un mot de passe réservé à cet
   usage. Seuls la borne et l'écran mural s'ouvrent sans connexion.
+- **Ticket oublié** : si un agent est parti sans clôturer, clôturez son ticket dans
+  `/admin/` → Tickets en traitement.
 - **Code oublié** : donnez-en un nouveau dans `/admin/`. L'agent est aussitôt
   déconnecté des postes ouverts avec l'ancien code.
 - Le serveur Node écoute sur `0.0.0.0` (tout le réseau). Si vous voulez le

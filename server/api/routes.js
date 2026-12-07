@@ -218,6 +218,19 @@ function creerRoutes(ctx, auth) {
     });
   }));
 
+  // --- Admin : tickets restés ouverts (agent parti sans clôturer) ---
+  r.get('/tickets/ouverts', geree(async (req, res) => {
+    const ouverts = await gestionnaire.ticketsOuverts();
+    res.json(ouverts.map((o) => ({ ...o.ticket.versJSON(), nomAgent: o.nomAgent })));
+  }));
+
+  r.post('/tickets/:date/:num/cloturer', geree(async (req, res) => {
+    const { date, num } = req.params;
+    await gestionnaire.cloturerTicketOuvert(Number(num), date);
+    await statistiques.calculerRapport(date); // met à jour le rapport archivé
+    res.json({ ok: true });
+  }));
+
   // --- Traitements automatiques (exposés pour supervision / démonstration) ---
   r.post('/abandons', geree(async (req, res) => {
     const delai = Number((req.body && req.body.delaiMin) || DELAI_ABANDON_MIN);

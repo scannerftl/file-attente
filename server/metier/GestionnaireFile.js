@@ -195,6 +195,23 @@ class GestionnaireFile {
   }
 
   /**
+   * cloturerTicketOuvert(num, date) → void
+   * Clôture par le responsable d'un ticket resté « en traitement » (agent parti
+   * sans clôturer), y compris un jour passé. La fin réelle étant inconnue,
+   * heure_fin reste vide : le ticket est compté dans les statistiques sans
+   * fausser le temps de traitement moyen.
+   */
+  async cloturerTicketOuvert(num, date) {
+    const nb = await this.ticketDAO.majStatut(
+      num, date, { statut: Ticket.ETATS.TERMINE }, Ticket.ETATS.EN_TRAITEMENT
+    );
+    if (nb === 0) throw new ErreurMetier(`Le ticket ${num} du ${date} n'est pas en traitement`);
+
+    const ticket = await this.ticketDAO.trouver(num, date);
+    this.notification.notifier({ type: 'cloture', ticket: ticket.versJSON() });
+  }
+
+  /**
    * marquerAbandons(delaiMin) → nb
    * RG6 : les tickets appelés depuis plus de `delaiMin` minutes sans que le
    * client se soit présenté passent « abandonné ». Traitement automatique (MOT : toutes les 5 min).
@@ -260,6 +277,11 @@ class GestionnaireFile {
   async enCours(matricule) {
     const date = dateDuJour(this.horloge.maintenant());
     return this.ticketDAO.enCoursAgent(matricule, date);
+  }
+
+  /** Tickets en traitement, tous agents et jours confondus (administration). */
+  async ticketsOuverts() {
+    return this.ticketDAO.enTraitement();
   }
 
   /** État de l'écran mural : appel courant + historique récent. */

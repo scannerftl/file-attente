@@ -256,6 +256,33 @@ test('T7 — Ticket appelé à 12:05, clôturé à 12:11 : terminé, heure_fin >
 });
 
 // ---------------------------------------------------------------------
+test('T7 bis — Le responsable clôture un ticket oublié la veille, sans fausser les durées', async () => {
+  const ctx = await contexteTest();
+  const hier = ctx.dateJour;
+  await ctx.gestionnaire.prendreTicket('RET');
+  await ctx.gestionnaire.prendreTicket('RET');
+  await ctx.gestionnaire.appelerSuivant('A001', 1);
+  await ctx.gestionnaire.debuterTraitement(1);
+  ctx.horloge.regler(min(ctx.base, 6));
+  await ctx.gestionnaire.cloturerTicket(1); // traitement normal : 6 min
+  await ctx.gestionnaire.appelerSuivant('A001', 1);
+
+  await assert.rejects(() => ctx.gestionnaire.cloturerTicketOuvert(2, hier), /pas en traitement/, 'client pas encore présent');
+  await ctx.gestionnaire.debuterTraitement(2); // puis l'agent part sans clôturer
+
+  ctx.horloge.regler(min(ctx.base, 24 * 60));
+  const ouverts = await ctx.gestionnaire.ticketsOuverts();
+  assert.deepEqual(ouverts.map((o) => [o.ticket.numero, o.nomAgent]), [[2, 'Alice Martin']]);
+
+  await ctx.gestionnaire.cloturerTicketOuvert(2, hier);
+  assert.deepEqual(await ctx.gestionnaire.ticketsOuverts(), []);
+  const [ret] = await ctx.statistiques.calculerRapport(hier);
+  assert.equal(ret.nbTickets, 2, 'ticket compté');
+  assert.equal(ret.traitementMoy, 6, 'durée moyenne inchangée');
+  await assert.rejects(() => ctx.gestionnaire.cloturerTicketOuvert(2, hier), /pas en traitement/);
+});
+
+// ---------------------------------------------------------------------
 test('T8 — Journée de tickets terminés : temps d\'attente moyen par service correct', async () => {
   const ctx = await contexteTest();
   // RET : attentes 2 et 6 → moyenne 4.  CRE : attente 10 → moyenne 10.

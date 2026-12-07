@@ -235,6 +235,22 @@
       </div>
     </section>
 
+    <section class="carte bloc">
+      <div class="bloc-entete bloc-entete-actions">
+        <div>
+          <h2>Tickets en traitement</h2>
+          <p class="bloc-desc">Clôturez ici un ticket oublié par un agent. Il sera compté, mais sans durée de traitement.</p>
+        </div>
+        <button id="btn-ouverts" class="btn btn-secondaire btn-s" type="button">Actualiser</button>
+      </div>
+      <div class="table-container">
+        <table class="table">
+          <thead><tr><th>Ticket</th><th>Service</th><th>Agent</th><th>Guichet</th><th>Appelé le</th><th></th></tr></thead>
+          <tbody id="ouverts-body"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="carte bloc action-card">
       <span class="pastille pastille-alerte"><svg class="ico"><use href="/shared/icones.svg#i-balai"/></svg></span>
       <div class="action-info">

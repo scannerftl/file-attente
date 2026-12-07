@@ -382,7 +382,58 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // --- TICKETS EN TRAITEMENT (clôture par le responsable) ---
+  const ouvertsBody = document.getElementById('ouverts-body');
+
+  function messageOuverts(texte) {
+    ouvertsBody.innerHTML = '<tr><td colspan="6" class="empty-state"></td></tr>';
+    ouvertsBody.querySelector('td').textContent = texte;
+  }
+
+  async function chargerOuverts() {
+    try {
+      const tickets = await apiCall('/api/tickets/ouverts', 'GET');
+      if (!tickets.length) return messageOuverts('Aucun ticket en traitement.');
+      ouvertsBody.innerHTML = '';
+      tickets.forEach(t => {
+        const numero = String(t.numero).padStart(3, '0');
+        const appel = new Date(t.heureAppel).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+        const tr = document.createElement('tr');
+        [numero, t.codeService, t.nomAgent || '—', t.guichet ?? '—', appel].forEach(v => {
+          tr.insertCell().textContent = v;
+        });
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondaire btn-s';
+        btn.textContent = 'Clôturer';
+        btn.addEventListener('click', () => cloturerOuvert(t, numero, btn));
+        const cellule = tr.insertCell();
+        cellule.className = 'num';
+        cellule.appendChild(btn);
+        ouvertsBody.appendChild(tr);
+      });
+    } catch (e) {
+      messageOuverts(`Erreur : ${e.message}`);
+    }
+  }
+
+  async function cloturerOuvert(t, numero, btn) {
+    const agent = t.nomAgent ? ` (${t.nomAgent})` : '';
+    if (!confirm(`Clôturer le ticket ${numero}${agent} ?\nVérifiez que le client n'est plus au guichet.`)) return;
+    btn.disabled = true;
+    try {
+      await apiCall(`/api/tickets/${t.date}/${t.numero}/cloturer`, 'POST');
+      chargerStats();
+    } catch (e) {
+      alert(e.message);
+    }
+    chargerOuverts();
+  }
+
+  document.getElementById('btn-ouverts').addEventListener('click', chargerOuverts);
+
   // Initial load
+  chargerOuverts();
   chargerStats();
   loadList('services');
   loadList('agents');

@@ -42,7 +42,7 @@ test('A1 — sans connexion, toutes les routes d\'administration sont refusées'
     ['GET', '/agents'], ['GET', '/guichets'], ['POST', '/agents'], ['PUT', '/agents/A001'], ['DELETE', '/agents/A001'],
     ['POST', '/guichets'], ['PUT', '/guichets/1'], ['DELETE', '/guichets/1'],
     ['GET', '/habilitations'], ['POST', '/habilitations'], ['DELETE', '/habilitations/A001/RET'],
-    ['POST', '/abandons'], ['GET', '/stats'],
+    ['GET', '/tickets/ouverts'], ['POST', '/tickets/2026-01-01/1/cloturer'], ['POST', '/abandons'], ['GET', '/stats'],
     ['PUT', '/marque'], ['DELETE', '/marque'], ['POST', '/medias'],
     ['GET', '/marque/modeles'], ['GET', '/marque/modeles/defaut'],
     ['DELETE', '/SERVICES/RET'], ['GET', '/stats/'],

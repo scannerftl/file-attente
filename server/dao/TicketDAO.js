@@ -151,6 +151,19 @@ class TicketDAO {
     return Ticket.depuisLigne(l);
   }
 
+  /** Tickets « en traitement », tous jours confondus, avec le nom de l'agent. */
+  async enTraitement() {
+    const rows = await this.cnx.all(
+      `SELECT t.*, g.nom AS nom_agent FROM Ticket t
+         LEFT JOIN AppelTicket a ON a.ticket_id = t.id
+         LEFT JOIN Agent g       ON g.matricule = a.matricule
+        WHERE t.statut = 'en_traitement'
+        ORDER BY t.heure_appel ASC`,
+      []
+    );
+    return rows.map((l) => ({ ticket: Ticket.depuisLigne(l), nomAgent: l.nom_agent }));
+  }
+
   /** Derniers appels du jour — écran mural (« APPELS RÉCENTS »). */
   async appelsRecents(date, limite) {
     const rows = await this.cnx.all(
