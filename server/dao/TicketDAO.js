@@ -82,8 +82,11 @@ class TicketDAO {
    * @param {number} numero
    * @param {string} date
    * @param {{statut?:string, heureAppel?:string, heureFin?:string, guichet?:number}} champs
+   * @param {string} [statutAttendu] si fourni, n'écrit que si le ticket est encore
+   *   dans ce statut (évite d'écraser un changement concurrent)
+   * @returns {Promise<number>} nombre de lignes modifiées
    */
-  async majStatut(numero, date, champs) {
+  async majStatut(numero, date, champs, statutAttendu) {
     const sets = [];
     const vals = [];
     if (champs.statut !== undefined) { sets.push('statut = ?'); vals.push(champs.statut); }
@@ -93,8 +96,10 @@ class TicketDAO {
     if (sets.length === 0) return 0;
 
     vals.push(numero, date);
+    let condition = 'num_ticket = ? AND date_ticket = ?';
+    if (statutAttendu !== undefined) { condition += ' AND statut = ?'; vals.push(statutAttendu); }
     const r = await this.cnx.run(
-      `UPDATE Ticket SET ${sets.join(', ')} WHERE num_ticket = ? AND date_ticket = ?`,
+      `UPDATE Ticket SET ${sets.join(', ')} WHERE ${condition}`,
       vals
     );
     return r.changes;
@@ -142,8 +147,9 @@ class TicketDAO {
   }
 
   /**
-   * RG6 — tickets appelés mais non clôturés dont l'appel est antérieur à `limiteISO`.
-   * (candidats à l'abandon)
+   * RG6 — tickets appelés dont le client ne s'est pas présenté et dont l'appel est
+   * antérieur à `limiteISO` (candidats à l'abandon). Les tickets « en traitement »
+   * en sont exclus : le client est au guichet.
    */
   async appelesNonClotures(date, limiteISO) {
     const rows = await this.cnx.all(

@@ -142,6 +142,58 @@ test('T6 bis — Ticket appelé il y a 3 min (délai 5) : PAS encore abandonné'
 });
 
 // ---------------------------------------------------------------------
+test('T6 ter — Client présent, traitement de 20 min (délai 5) : PAS abandonné, puis clôturé', async () => {
+  const ctx = await contexteTest();
+  await ctx.gestionnaire.prendreTicket('CRE');
+  await ctx.gestionnaire.prendreTicket('CRE');
+  await ctx.gestionnaire.appelerSuivant('A002', 1);
+  await ctx.gestionnaire.debuterTraitement(1);
+
+  ctx.horloge.regler(min(ctx.base, 20));
+  assert.equal(await ctx.gestionnaire.marquerAbandons(5), 0);
+  assert.equal((await ctx.gestionnaire.enCours(1)).statut, Ticket.ETATS.EN_TRAITEMENT);
+
+  // Pas d'appel suivant à ce guichet tant que le ticket n'est pas clôturé.
+  await assert.rejects(() => ctx.gestionnaire.appelerSuivant('A002', 1), /Clôturez d'abord/);
+
+  await ctx.gestionnaire.cloturerTicket(1);
+  assert.equal((await ctx.dao.ticketDAO.trouver(1, ctx.dateJour)).statut, Ticket.ETATS.TERMINE);
+  assert.equal((await ctx.gestionnaire.appelerSuivant('A002', 1)).numero, 2);
+});
+
+// ---------------------------------------------------------------------
+test('T6 quater — Débuter est refusé pour un ticket en attente ou déjà abandonné', async () => {
+  const ctx = await contexteTest();
+  await ctx.gestionnaire.prendreTicket('RET');
+  await assert.rejects(() => ctx.gestionnaire.debuterTraitement(1), /Transition invalide/);
+
+  await ctx.gestionnaire.appelerSuivant('A001', 1);
+  ctx.horloge.regler(min(ctx.base, 10));
+  assert.equal(await ctx.gestionnaire.marquerAbandons(5), 1);
+  await assert.rejects(() => ctx.gestionnaire.debuterTraitement(1), /Transition invalide/);
+});
+
+// ---------------------------------------------------------------------
+test('T6 quinquies — Client présent pendant le passage des abandons : le traitement est conservé', async () => {
+  const ctx = await contexteTest();
+  await ctx.gestionnaire.prendreTicket('RET');
+  await ctx.gestionnaire.appelerSuivant('A001', 1);
+  ctx.horloge.regler(min(ctx.base, 10));
+
+  // L'agent clique « Client présent » juste après la lecture des candidats.
+  const { ticketDAO } = ctx.gestionnaire;
+  const lire = ticketDAO.appelesNonClotures.bind(ticketDAO);
+  ticketDAO.appelesNonClotures = async (...args) => {
+    const candidats = await lire(...args);
+    await ctx.gestionnaire.debuterTraitement(1);
+    return candidats;
+  };
+
+  assert.equal(await ctx.gestionnaire.marquerAbandons(5), 0);
+  assert.equal((await ticketDAO.trouver(1, ctx.dateJour)).statut, Ticket.ETATS.EN_TRAITEMENT);
+});
+
+// ---------------------------------------------------------------------
 test('T7 — Ticket appelé à 12:05, clôturé à 12:11 : terminé, heure_fin > heure_appel (RG7)', async () => {
   const ctx = await contexteTest();
   await poser(ctx, {

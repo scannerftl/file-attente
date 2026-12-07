@@ -32,7 +32,7 @@ fidèlement les modèles (MCT/MOT, diagramme de classes, séquences, états, con
 | Interface | URL | Rôle |
 | --- | --- | --- |
 | 🎟️ **Borne** | `/borne/` | Le client choisit un service et retire un ticket numéroté |
-| 👩‍💼 **Poste agent** | `/poste/` | L'agent (avec son guichet) appelle le suivant et clôture les tickets |
+| 👩‍💼 **Poste agent** | `/poste/` | L'agent (avec son guichet) appelle le suivant, signale le client présent et clôture les tickets |
 | 📺 **Écran mural** | `/mural/` | Affiche les tickets appelés, actualisé en temps réel |
 
 ## 🖼️ Aperçu
@@ -123,7 +123,7 @@ Copier `.env.example` en `.env` (ou exporter les variables). Principales options
 | --- | --- | --- |
 | `PORT` | `3000` | Port HTTP |
 | `DB_DRIVER` | `sqlite` | `sqlite` (dev) ou `mysql` (cible) |
-| `DELAI_ABANDON_MIN` | `5` | Délai (min) avant qu'un ticket appelé non clôturé soit abandonné |
+| `DELAI_ABANDON_MIN` | `5` | Délai (min) avant qu'un ticket appelé soit abandonné si le client ne se présente pas |
 | `MYSQL_*` | — | Hôte, port, user, mot de passe, base (si `DB_DRIVER=mysql`) |
 
 ## 🐬 Basculer vers MySQL
@@ -158,7 +158,7 @@ identique — la conception était indépendante de la technique.
 | **RG2** — le plus ancien en attente | `StrategiePriorite` + `TicketDAO.plusAncienEnAttente` |
 | **RG3** — parmi les services habilités | `GestionHabilitation` |
 | **RG5** — n° = max du jour + 1 (repart à 1 chaque jour) | `GestionnaireFile.prendreTicket` |
-| **RG6** — abandons (appelés non clôturés > délai) | `GestionnaireFile.marquerAbandons` (job 5 min) |
+| **RG6** — abandons (appelés, client non présenté > délai) | `GestionnaireFile.marquerAbandons` (job 5 min) |
 | **RG7** — heure_fin > heure_appel | `GestionnaireFile.cloturerTicket` |
 
 ## ✅ Tests de recette

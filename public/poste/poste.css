@@ -111,6 +111,17 @@ body.poste {
   box-shadow: none;
 }
 
+.btn-debuter {
+  margin-top: 16px; width: 100%; padding: 14px;
+  background: rgba(20, 184, 166, 0.15);
+  color: var(--text-main);
+  border-radius: 12px;
+  font-weight: 600;
+  border: 1px solid var(--primary);
+}
+.btn-debuter:not(:disabled):hover { background: rgba(20, 184, 166, 0.3); }
+.btn-debuter:disabled { opacity: 0.4; cursor: not-allowed; border-color: transparent; }
+
 .btn-cloturer {
   margin-top: 16px; width: 100%; padding: 14px;
   background: rgba(255, 255, 255, 0.05); 

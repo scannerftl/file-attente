@@ -184,6 +184,14 @@ function creerRoutes(ctx) {
     res.json({ ticket: ticket.versJSON() });
   }));
 
+  // --- POSTE AGENT : client présent, début du traitement (transition débuter()) ---
+  r.post('/debuter', geree(async (req, res) => {
+    const { num } = req.body || {};
+    if (num === undefined) return res.status(400).json({ erreur: 'num requis' });
+    const ticket = await gestionnaire.debuterTraitement(Number(num));
+    res.json({ ticket: ticket.versJSON() });
+  }));
+
   // --- POSTE AGENT : clôturer (opération 6.1 cloturerTicket) ---
   r.post('/cloturer', geree(async (req, res) => {
     const { num, date } = req.body || {};

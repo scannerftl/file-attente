@@ -1,7 +1,8 @@
 /* =====================================================================
    IHM Poste agent — logique d'écran (maquettes 4.1/4.2, séquence n°1).
    Le poste est configuré pour un agent (matricule) et un guichet.
-   Actions : appelerSuivant(matricule, guichet) et cloturerTicket(num).
+   Actions : appelerSuivant(matricule, guichet), debuterTraitement(num)
+   et cloturerTicket(num).
    Rafraîchit sa file à chaque événement temps réel (push), sinon polling.
    ===================================================================== */
 const $ = (sel) => document.querySelector(sel);
@@ -68,6 +69,10 @@ function afficherEnCours(t) {
   ticketEnCours = t;
   const div = $('#en-cours');
   const btn = $('#btn-cloturer');
+  const btnDebuter = $('#btn-debuter');
+  const enTraitement = Boolean(t) && t.statut === 'en_traitement';
+  btnDebuter.disabled = !t || enTraitement;
+  btnDebuter.textContent = enTraitement ? 'En traitement' : 'Client présent';
   if (t) {
     div.textContent = `Ticket ${String(t.numero).padStart(3, '0')} — ${t.codeService}`;
     div.classList.remove('vide');
@@ -98,6 +103,20 @@ async function appelerSuivant() {
   }
 }
 
+async function debuter() {
+  if (!ticketEnCours) return;
+  const { numero } = ticketEnCours;
+  try {
+    await API.post('/api/debuter', { num: numero });
+    $('#message').textContent = `Ticket ${String(numero).padStart(3, '0')} en traitement.`;
+    $('#message').className = 'message';
+    await rafraichir();
+  } catch (e) {
+    $('#message').textContent = 'Erreur : ' + e.message;
+    $('#message').className = 'message alerte';
+  }
+}
+
 async function cloturer() {
   if (!ticketEnCours) return;
   try {
@@ -119,6 +138,7 @@ function heureCourte(iso) {
 }
 
 $('#btn-appeler').onclick = appelerSuivant;
+$('#btn-debuter').onclick = debuter;
 $('#btn-cloturer').onclick = cloturer;
 
 // Temps réel : toute évolution de la file rafraîchit l'écran (push),

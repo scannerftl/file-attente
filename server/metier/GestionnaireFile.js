@@ -81,6 +81,13 @@ class GestionnaireFile {
     const services = await this.habilitation.servicesDe(matricule); // RG3
     if (services.length === 0) return null;
 
+    // Un ticket en traitement n'est jamais abandonné automatiquement : il doit
+    // être clôturé avant l'appel suivant, sinon il resterait ouvert.
+    const enCours = await this.enCours(guichet);
+    if (enCours && enCours.statut === Ticket.ETATS.EN_TRAITEMENT) {
+      throw new ErreurMetier(`Clôturez d'abord le ticket ${enCours.numero} en traitement`);
+    }
+
     const maintenant = this.horloge.maintenant();
     const date = dateDuJour(maintenant);
 
@@ -103,6 +110,32 @@ class GestionnaireFile {
 
     // Patron Observateur : les écrans muraux sont notifiés sans être connus ici.
     this.notification.notifier({ type: 'appel', ticket: ticket.versJSON(), guichet });
+    return ticket;
+  }
+
+  /**
+   * debuterTraitement(num) → Ticket
+   * Transition « débuter() » du diagramme d'états 3.4 : le client s'est présenté
+   * au guichet. Statut « en traitement » : le ticket n'est plus candidat à
+   * l'abandon (RG6), quelle que soit la durée du traitement.
+   */
+  async debuterTraitement(num) {
+    const date = dateDuJour(this.horloge.maintenant());
+
+    const ticket = await this.ticketDAO.trouver(num, date);
+    if (!ticket) throw new ErreurMetier(`Ticket ${num} introuvable pour le ${date}`);
+
+    if (!ticket.peutPasserA(Ticket.ETATS.EN_TRAITEMENT)) {
+      throw new ErreurMetier(`Transition invalide ${ticket.statut} → en_traitement`);
+    }
+
+    const nb = await this.ticketDAO.majStatut(
+      num, date, { statut: Ticket.ETATS.EN_TRAITEMENT }, Ticket.ETATS.APPELE
+    );
+    if (nb === 0) throw new ErreurMetier(`Le ticket ${num} n'est plus à l'état appelé`);
+    ticket.statut = Ticket.ETATS.EN_TRAITEMENT;
+
+    this.notification.notifier({ type: 'traitement', ticket: ticket.versJSON() });
     return ticket;
   }
 
@@ -138,8 +171,8 @@ class GestionnaireFile {
 
   /**
    * marquerAbandons(delaiMin) → nb
-   * RG6 : les tickets appelés non clôturés depuis plus de `delaiMin` minutes
-   * passent « abandonné ». Traitement automatique (MOT : toutes les 5 min).
+   * RG6 : les tickets appelés depuis plus de `delaiMin` minutes sans que le
+   * client se soit présenté passent « abandonné ». Traitement automatique (MOT : toutes les 5 min).
    */
   async marquerAbandons(delaiMin) {
     const maintenant = this.horloge.maintenant();
@@ -147,13 +180,17 @@ class GestionnaireFile {
     const limiteISO = versISO(new Date(maintenant.getTime() - delaiMin * 60000));
 
     const candidats = await this.ticketDAO.appelesNonClotures(date, limiteISO);
+    let nb = 0;
     for (const t of candidats) {
-      await this.ticketDAO.majStatut(t.numero, date, { statut: Ticket.ETATS.ABANDONNE });
+      // Conditionnel : l'agent a pu débuter ou clôturer le ticket entre-temps.
+      nb += await this.ticketDAO.majStatut(
+        t.numero, date, { statut: Ticket.ETATS.ABANDONNE }, Ticket.ETATS.APPELE
+      );
     }
-    if (candidats.length > 0) {
-      this.notification.notifier({ type: 'abandons', nb: candidats.length });
+    if (nb > 0) {
+      this.notification.notifier({ type: 'abandons', nb });
     }
-    return candidats.length;
+    return nb;
   }
 
   /**
