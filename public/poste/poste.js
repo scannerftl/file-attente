@@ -97,7 +97,7 @@ async function rafraichir() {
   try {
     const [file, enCours] = await Promise.all([
       API.get('/api/file'),
-      API.get('/api/en-cours?guichet=' + guichet),
+      API.get('/api/en-cours'),
     ]);
     afficherFile(file);
     afficherEnCours(enCours);

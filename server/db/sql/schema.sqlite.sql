@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS Ticket (
 CREATE INDEX IF NOT EXISTS idx_ticket_file
   ON Ticket (date_ticket, statut, code_service, heure_prise);
 
+-- --- Agent qui a appelé chaque ticket : lui seul peut le traiter et le clôturer ---
+--  Table à part (et non colonne de Ticket) : créée d'office sur une base existante.
+CREATE TABLE IF NOT EXISTS AppelTicket (
+  ticket_id INTEGER PRIMARY KEY,
+  matricule TEXT NOT NULL,
+  FOREIGN KEY (ticket_id) REFERENCES Ticket(id)       ON DELETE CASCADE,
+  FOREIGN KEY (matricule) REFERENCES Agent(matricule) ON DELETE CASCADE
+);
+
 -- --- Archive des statistiques journalières (traitement de nuit, Partie 1.3) ---
 CREATE TABLE IF NOT EXISTS RapportJournalier (
   date_rapport   TEXT    NOT NULL,

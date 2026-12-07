@@ -126,15 +126,27 @@ class TicketDAO {
     return rows.map(Ticket.depuisLigne);
   }
 
-  /** Ticket « en cours » (appelé ou en traitement) à un guichet donné. */
-  async enCoursGuichet(guichet, date) {
+  /** Mémorise l'agent qui a appelé le ticket. */
+  async attribuer(ticketId, matricule) {
+    await this.cnx.run('INSERT INTO AppelTicket (ticket_id, matricule) VALUES (?, ?)', [ticketId, matricule]);
+  }
+
+  /** Matricule de l'agent qui a appelé le ticket (null si aucun). */
+  async agentDuTicket(ticketId) {
+    const l = await this.cnx.get('SELECT matricule FROM AppelTicket WHERE ticket_id = ?', [ticketId]);
+    return l ? l.matricule : null;
+  }
+
+  /** Ticket « en cours » (appelé ou en traitement) d'un agent donné. */
+  async enCoursAgent(matricule, date) {
     const l = await this.cnx.get(
-      `SELECT * FROM Ticket
-        WHERE date_ticket = ? AND guichet = ?
-          AND statut IN ('appele', 'en_traitement')
-        ORDER BY heure_appel DESC
+      `SELECT t.* FROM Ticket t
+         JOIN AppelTicket a ON a.ticket_id = t.id
+        WHERE t.date_ticket = ? AND a.matricule = ?
+          AND t.statut IN ('appele', 'en_traitement')
+        ORDER BY t.heure_appel DESC
         LIMIT 1`,
-      [date, guichet]
+      [date, matricule]
     );
     return Ticket.depuisLigne(l);
   }

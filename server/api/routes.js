@@ -177,11 +177,9 @@ function creerRoutes(ctx, auth) {
     res.json(file.map((t) => t.versJSON()));
   }));
 
-  // --- POSTE AGENT : ticket en cours à son guichet ---
+  // --- POSTE AGENT : son ticket en cours ---
   r.get('/en-cours', geree(async (req, res) => {
-    const guichet = Number(req.query.guichet);
-    if (!guichet) return res.status(400).json({ erreur: 'guichet requis' });
-    const t = await gestionnaire.enCours(guichet);
+    const t = await gestionnaire.enCours(req.matricule);
     res.json(t ? t.versJSON() : null);
   }));
 
@@ -199,7 +197,7 @@ function creerRoutes(ctx, auth) {
   r.post('/debuter', geree(async (req, res) => {
     const { num } = req.body || {};
     if (num === undefined) return res.status(400).json({ erreur: 'num requis' });
-    const ticket = await gestionnaire.debuterTraitement(Number(num));
+    const ticket = await gestionnaire.debuterTraitement(Number(num), req.matricule);
     res.json({ ticket: ticket.versJSON() });
   }));
 
@@ -207,7 +205,7 @@ function creerRoutes(ctx, auth) {
   r.post('/cloturer', geree(async (req, res) => {
     const { num, date } = req.body || {};
     if (num === undefined) return res.status(400).json({ erreur: 'num requis' });
-    await gestionnaire.cloturerTicket(Number(num), date ? new Date(date) : undefined);
+    await gestionnaire.cloturerTicket(Number(num), date ? new Date(date) : undefined, req.matricule);
     res.json({ ok: true });
   }));
 

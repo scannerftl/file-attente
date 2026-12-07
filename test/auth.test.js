@@ -183,3 +183,31 @@ test('A9 — limite d\'essais par agent, même en parallèle ou après une conne
   horloge.ms += 60 * 1000;
   assert.equal((await connexionAgent('A001', '483920')).status, 200);
 });
+
+test('A10 — un agent ne peut ni débuter ni clôturer le ticket d\'un collègue', async (t) => {
+  const { appel, connexionAgent, ctx } = await serveurTest(t);
+  await ctx.codes.definir('A001', '483920');
+  await ctx.codes.definir('A003', '575757');
+  const alice = cookieDe(await connexionAgent('A001', '483920'));
+  const chloe = cookieDe(await connexionAgent('A003', '575757'));
+  await appel('POST', '/tickets', { codeService: 'RET' });
+  await appel('POST', '/tickets', { codeService: 'RET' });
+  await appel('POST', '/appeler', { guichet: 1 }, alice);
+
+  for (const etape of ['/debuter', '/cloturer']) {
+    const r = await appel('POST', etape, { num: 1 }, chloe);
+    assert.equal(r.status, 400, etape);
+    assert.match((await r.json()).erreur, /autre agent/);
+  }
+  assert.equal((await appel('POST', '/debuter', { num: 1 }, alice)).status, 200);
+
+  // Chloé reprend le guichet 1 : le ticket d'Alice ne s'affiche pas et ne la bloque pas.
+  assert.equal(await (await appel('GET', '/en-cours', null, chloe)).json(), null);
+  const rep = await (await appel('POST', '/appeler', { guichet: 1 }, chloe)).json();
+  assert.equal(rep.ticket.numero, 2);
+
+  // Alice retrouve et clôture son propre ticket.
+  assert.equal((await (await appel('GET', '/en-cours', null, alice)).json()).numero, 1);
+  await new Promise((ok) => setTimeout(ok, 5)); // RG7
+  assert.equal((await appel('POST', '/cloturer', { num: 1 }, alice)).status, 200);
+});

@@ -187,9 +187,9 @@ test('T6 ter — Client présent, traitement de 20 min (délai 5) : PAS abandonn
 
   ctx.horloge.regler(min(ctx.base, 20));
   assert.equal(await ctx.gestionnaire.marquerAbandons(5), 0);
-  assert.equal((await ctx.gestionnaire.enCours(1)).statut, Ticket.ETATS.EN_TRAITEMENT);
+  assert.equal((await ctx.gestionnaire.enCours('A002')).statut, Ticket.ETATS.EN_TRAITEMENT);
 
-  // Pas d'appel suivant à ce guichet tant que le ticket n'est pas clôturé.
+  // Pas d'appel suivant pour cet agent tant que le ticket n'est pas clôturé.
   await assert.rejects(() => ctx.gestionnaire.appelerSuivant('A002', 1), /Clôturez d'abord/);
 
   await ctx.gestionnaire.cloturerTicket(1);

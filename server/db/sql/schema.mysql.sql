@@ -55,6 +55,15 @@ CREATE TABLE IF NOT EXISTS Ticket (
   FOREIGN KEY (guichet)      REFERENCES Guichet(numero)
 ) ENGINE=InnoDB;
 
+-- Agent qui a appelé chaque ticket : lui seul peut le traiter et le clôturer.
+-- Table à part (et non colonne de Ticket) : créée d'office sur une base existante.
+CREATE TABLE IF NOT EXISTS AppelTicket (
+  ticket_id INT         NOT NULL PRIMARY KEY,
+  matricule VARCHAR(10) NOT NULL,
+  FOREIGN KEY (ticket_id) REFERENCES Ticket(id)       ON DELETE CASCADE,
+  FOREIGN KEY (matricule) REFERENCES Agent(matricule) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS RapportJournalier (
   date_rapport   CHAR(10)    NOT NULL,
   code_service   VARCHAR(10) NOT NULL,

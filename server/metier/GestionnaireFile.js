@@ -95,7 +95,7 @@ class GestionnaireFile {
 
     // Un ticket en traitement n'est jamais abandonné automatiquement : il doit
     // être clôturé avant l'appel suivant, sinon il resterait ouvert.
-    const enCours = await this.enCours(guichet);
+    const enCours = await this.enCours(matricule);
     if (enCours && enCours.statut === Ticket.ETATS.EN_TRAITEMENT) {
       throw new ErreurMetier(`Clôturez d'abord le ticket ${enCours.numero} en traitement`);
     }
@@ -121,6 +121,7 @@ class GestionnaireFile {
         ticket.numero, date, { statut: Ticket.ETATS.APPELE, heureAppel, guichet }, Ticket.ETATS.ATTENTE
       );
     }
+    await this.ticketDAO.attribuer(ticket.id, matricule);
     ticket.statut = Ticket.ETATS.APPELE;
     ticket.heureAppel = heureAppel;
     ticket.guichet = guichet;
@@ -131,16 +132,20 @@ class GestionnaireFile {
   }
 
   /**
-   * debuterTraitement(num) → Ticket
+   * debuterTraitement(num, matricule) → Ticket
    * Transition « débuter() » du diagramme d'états 3.4 : le client s'est présenté
    * au guichet. Statut « en traitement » : le ticket n'est plus candidat à
    * l'abandon (RG6), quelle que soit la durée du traitement.
+   * @param {number} num
+   * @param {string} [matricule] si fourni, seul l'agent qui a appelé le ticket est accepté
    */
-  async debuterTraitement(num) {
+  async debuterTraitement(num, matricule) {
     const date = dateDuJour(this.horloge.maintenant());
 
     const ticket = await this.ticketDAO.trouver(num, date);
     if (!ticket) throw new ErreurMetier(`Ticket ${num} introuvable pour le ${date}`);
+
+    await this._verifierAgent(ticket, matricule);
 
     if (!ticket.peutPasserA(Ticket.ETATS.EN_TRAITEMENT)) {
       throw new ErreurMetier(`Transition invalide ${ticket.statut} → en_traitement`);
@@ -157,17 +162,20 @@ class GestionnaireFile {
   }
 
   /**
-   * cloturerTicket(num, dateFin) → void
+   * cloturerTicket(num, dateFin, matricule) → void
    * RG7 : heure_fin > heure_appel. Statut « terminé ».
    * @param {number} num
    * @param {Date}   [dateFin]  instant de clôture (défaut : maintenant)
+   * @param {string} [matricule] si fourni, seul l'agent qui a appelé le ticket est accepté
    */
-  async cloturerTicket(num, dateFin) {
+  async cloturerTicket(num, dateFin, matricule) {
     const instant = dateFin ? new Date(dateFin) : this.horloge.maintenant();
     const date = dateDuJour(instant);
 
     const ticket = await this.ticketDAO.trouver(num, date);
     if (!ticket) throw new ErreurMetier(`Ticket ${num} introuvable pour le ${date}`);
+
+    await this._verifierAgent(ticket, matricule);
 
     if (!ticket.peutPasserA(Ticket.ETATS.TERMINE)) {
       throw new ErreurMetier(`Transition invalide ${ticket.statut} → termine`);
@@ -240,10 +248,18 @@ class GestionnaireFile {
     return this.ticketDAO.listeAttente(services, date);
   }
 
-  /** Ticket en cours à un guichet (zone « EN COURS » du poste). */
-  async enCours(guichet) {
+  /** Refuse l'action si `matricule` est fourni et n'a pas appelé ce ticket. */
+  async _verifierAgent(ticket, matricule) {
+    if (matricule === undefined) return;
+    if ((await this.ticketDAO.agentDuTicket(ticket.id)) !== matricule) {
+      throw new ErreurMetier(`Le ticket ${ticket.numero} a été appelé par un autre agent`);
+    }
+  }
+
+  /** Ticket en cours de l'agent, quel que soit le guichet (zone « EN COURS » du poste). */
+  async enCours(matricule) {
     const date = dateDuJour(this.horloge.maintenant());
-    return this.ticketDAO.enCoursGuichet(guichet, date);
+    return this.ticketDAO.enCoursAgent(matricule, date);
   }
 
   /** État de l'écran mural : appel courant + historique récent. */

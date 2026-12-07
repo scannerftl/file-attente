@@ -25,7 +25,8 @@ fidèlement les modèles (MCT/MOT, diagramme de classes, séquences, états, con
   (ex. une banque) sur la borne et l'écran mural, réglables depuis l'administration.
 - ⚡ **Temps réel** : quand un agent appelle le ticket suivant, l'écran mural s'actualise
   **instantanément** via WebSocket (repli automatique en polling 2 s).
-- 🔐 **Habilitations** : chaque agent ne traite que les services pour lesquels il est habilité.
+- 🔐 **Habilitations** : chaque agent ne traite que les services pour lesquels il est habilité,
+  et ne clôture que les tickets qu'il a appelés.
 - 🎯 **Priorité configurable** : règle « le plus ancien en attente » encapsulée (patron Stratégie).
 - 🧹 **Traitements automatiques** : détection des abandons (toutes les 5 min) et
   statistiques nocturnes (chaque nuit à minuit).
