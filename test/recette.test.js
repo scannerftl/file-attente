@@ -72,6 +72,18 @@ test('T2 — Un ticket pris hier : la numérotation repart à 1 le jour suivant 
 });
 
 // ---------------------------------------------------------------------
+test('T2 bis — Prises simultanées sur plusieurs bornes : numéros uniques et consécutifs (RG5)', async () => {
+  const ctx = await contexteTest();
+  const tickets = await Promise.all(
+    Array.from({ length: 10 }, () => ctx.gestionnaire.prendreTicket('RET'))
+  );
+  assert.deepEqual(
+    tickets.map((t) => t.numero).sort((a, b) => a - b),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  );
+});
+
+// ---------------------------------------------------------------------
 test('T3 — 2 tickets RET en attente, agent habilité RET : le plus ancien est appelé + écran notifié (RG2)', async () => {
   const ctx = await contexteTest();
   await poser(ctx, { numero: 1, codeService: 'RET', statut: 'attente', heurePrise: min(ctx.base, -5) });
@@ -91,6 +103,30 @@ test('T3 — 2 tickets RET en attente, agent habilité RET : le plus ancien est 
   assert.ok(appel, 'un événement d\'appel a été diffusé (écran mural mis à jour)');
   assert.equal(appel.ticket.numero, 1);
   assert.equal(appel.guichet, 1);
+});
+
+// ---------------------------------------------------------------------
+test('T3 bis — Appels simultanés de plusieurs guichets : jamais deux fois le même ticket', async () => {
+  const ctx = await contexteTest();
+  await ctx.gestionnaire.prendreTicket('RET');
+  await ctx.gestionnaire.prendreTicket('RET');
+
+  const evenements = [];
+  ctx.notification.abonner({ notifier: (ev) => evenements.push(ev) });
+
+  // 3 guichets cliquent en même temps, 2 tickets seulement en attente.
+  const appels = await Promise.all([
+    ctx.gestionnaire.appelerSuivant('A001', 1),
+    ctx.gestionnaire.appelerSuivant('A002', 2),
+    ctx.gestionnaire.appelerSuivant('A003', 3),
+  ]);
+
+  const obtenus = appels.filter(Boolean);
+  assert.deepEqual(obtenus.map((t) => t.numero).sort(), [1, 2], 'chaque ticket appelé une seule fois');
+  assert.equal(evenements.filter((e) => e.type === 'appel').length, 2, 'une seule annonce par ticket');
+  for (const t of obtenus) {
+    assert.equal((await ctx.dao.ticketDAO.trouver(t.numero, ctx.dateJour)).guichet, t.guichet);
+  }
 });
 
 // ---------------------------------------------------------------------

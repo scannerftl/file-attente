@@ -14,6 +14,11 @@ function placeholders(n) {
  * comme sur MySQL — seule la Connexion injectée change (patron DAO).
  */
 class TicketDAO {
+  /** L'erreur signale-t-elle un numéro déjà pris ce jour-là ? (SQLite / MySQL) */
+  static estNumeroDejaPris(e) {
+    return Boolean(e) && (e.code === 'SQLITE_CONSTRAINT_UNIQUE' || e.errno === 1062);
+  }
+
   constructor(cnx) {
     this.cnx = cnx;
   }

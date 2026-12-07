@@ -1,9 +1,13 @@
 'use strict';
 
 const Ticket = require('./models/Ticket');
+const TicketDAO = require('../dao/TicketDAO');
 const { PlusAncienDabord } = require('./StrategiePriorite');
 const { horlogeSysteme } = require('../util/horloge');
 const { versISO, dateDuJour, minutesEntre } = require('../util/temps');
+
+/** Garde-fou : nombre d'essais pour attribuer un numéro lors de prises simultanées. */
+const MAX_ESSAIS_NUMERO = 100;
 
 /**
  * GestionnaireFile — objet central de la couche métier (classe 3.1).
@@ -53,15 +57,23 @@ class GestionnaireFile {
     const maintenant = this.horloge.maintenant();
     const date = dateDuJour(maintenant);
 
-    const numero = (await this.ticketDAO.maxNumeroDuJour(date)) + 1; // RG5
     const ticket = new Ticket({
-      numero,
       date,
       codeService,
       statut: Ticket.ETATS.ATTENTE,
       heurePrise: versISO(maintenant),
     });
-    await this.ticketDAO.insererTicket(ticket);
+    // Prises simultanées : si une autre borne vient de prendre ce numéro (refus
+    // de la contrainte d'unicité), on recommence avec le suivant.
+    for (let essai = 1; ; essai++) {
+      ticket.numero = (await this.ticketDAO.maxNumeroDuJour(date)) + 1; // RG5
+      try {
+        await this.ticketDAO.insererTicket(ticket);
+        break;
+      } catch (e) {
+        if (!TicketDAO.estNumeroDejaPris(e) || essai >= MAX_ESSAIS_NUMERO) throw e;
+      }
+    }
 
     // La file a changé : prévenir les postes agent.
     this.notification.notifier({ type: 'ticket', ticket: ticket.versJSON() });
@@ -91,19 +103,24 @@ class GestionnaireFile {
     const maintenant = this.horloge.maintenant();
     const date = dateDuJour(maintenant);
 
-    const ticket = await this.strategie.choisir(this.ticketDAO, services, date); // RG2
-    if (!ticket) return null; // aucun ticket en attente pour ses services
-
-    if (!ticket.peutPasserA(Ticket.ETATS.APPELE)) {
-      throw new ErreurMetier(`Transition invalide ${ticket.statut} → appele`);
-    }
-
     const heureAppel = versISO(maintenant);
-    await this.ticketDAO.majStatut(ticket.numero, date, {
-      statut: Ticket.ETATS.APPELE,
-      heureAppel,
-      guichet,
-    });
+
+    // Réservation atomique : le ticket n'est pris que s'il est encore en attente.
+    // Si un autre guichet vient de l'appeler, on choisit le suivant.
+    let ticket;
+    let reserve = 0;
+    while (reserve === 0) {
+      ticket = await this.strategie.choisir(this.ticketDAO, services, date); // RG2
+      if (!ticket) return null; // aucun ticket en attente pour ses services
+
+      if (!ticket.peutPasserA(Ticket.ETATS.APPELE)) {
+        throw new ErreurMetier(`Transition invalide ${ticket.statut} → appele`);
+      }
+
+      reserve = await this.ticketDAO.majStatut(
+        ticket.numero, date, { statut: Ticket.ETATS.APPELE, heureAppel, guichet }, Ticket.ETATS.ATTENTE
+      );
+    }
     ticket.statut = Ticket.ETATS.APPELE;
     ticket.heureAppel = heureAppel;
     ticket.guichet = guichet;
