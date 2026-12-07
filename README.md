@@ -1,4 +1,6 @@
-# 🎫 Système de file d'attente d'agence
+<img src="public/shared/logo.svg" width="64" alt="Logo" />
+
+# Système de file d'attente d'agence
 
 > Gestion de file d'attente pour une agence : **borne** de prise de ticket, **poste agent** pour appeler les clients, et **écran mural** qui s'actualise en temps réel.
 
@@ -17,7 +19,10 @@ fidèlement les modèles (MCT/MOT, diagramme de classes, séquences, états, con
 
 ## ✨ Fonctionnalités
 
-- 🖥️ **Trois interfaces** dédiées : borne, poste agent, écran mural (mode kiosque navigateur).
+- 🖥️ **Quatre interfaces** dédiées : borne, poste agent, écran mural (mode kiosque navigateur) et administration.
+- 🎨 **Charte graphique** sobre (bleu marine et or), thème clair et sombre, logo et icônes SVG.
+- 🏦 **Personnalisation client** : nom, logo, couleurs et messages publicitaires du client
+  (ex. une banque) sur la borne et l'écran mural, réglables depuis l'administration.
 - ⚡ **Temps réel** : quand un agent appelle le ticket suivant, l'écran mural s'actualise
   **instantanément** via WebSocket (repli automatique en polling 2 s).
 - 🔐 **Habilitations** : chaque agent ne traite que les services pour lesquels il est habilité.
@@ -27,32 +32,122 @@ fidèlement les modèles (MCT/MOT, diagramme de classes, séquences, états, con
 - 🔄 **SGBD interchangeable** : SQLite en développement, MySQL en cible — **sans toucher
   au code métier** (bascule par variable d'environnement).
 
-## 🧩 Les trois interfaces
+## 🧩 Les interfaces
 
 | Interface | URL | Rôle |
 | --- | --- | --- |
 | 🎟️ **Borne** | `/borne/` | Le client choisit un service et retire un ticket numéroté |
 | 👩‍💼 **Poste agent** | `/poste/` | L'agent (avec son guichet) appelle le suivant, signale le client présent et clôture les tickets |
-| 📺 **Écran mural** | `/mural/` | Affiche les tickets appelés, actualisé en temps réel |
+| 📺 **Écran mural** | `/mural/` | Affiche le ticket appelé et les derniers appels, actualisé en temps réel |
+| 📊 **Administration** | `/admin/` | Statistiques du jour, services, agents, guichets, habilitations, purge des abandons |
 
 ## 🖼️ Aperçu
 
-**Temps réel (patron Observateur)** — un ticket pris à la borne s'affiche instantanément
-sur l'écran mural dès que l'agent l'appelle, via WebSocket :
+**Temps réel (patron Observateur)** — quand l'agent appelle le ticket suivant, l'écran
+mural se met à jour instantanément via WebSocket :
 
-![Push temps réel borne → mural](docs/screenshots/demo-temps-reel.gif)
+![Poste agent → écran mural en temps réel](docs/screenshots/demo-temps-reel.gif)
 
-**Écran mural** — affichage du hall, actualisé en temps réel :
+**Écran mural** — affichage de la salle d'attente, lisible à distance :
 
 ![Écran mural](docs/screenshots/mural.png)
 
-| 🎟️ Borne (prise de ticket) | 👩‍💼 Poste agent (file + appel) |
+| 🎟️ Borne — choix du service | 🎫 Borne — ticket émis |
 | --- | --- |
-| ![Borne](docs/screenshots/borne.png) | ![Poste agent](docs/screenshots/poste.png) |
+| ![Borne](docs/screenshots/borne.png) | ![Ticket émis](docs/screenshots/borne-ticket.png) |
+
+| 👩‍💼 Poste agent | 📊 Administration |
+| --- | --- |
+| ![Poste agent](docs/screenshots/poste.png) | ![Administration](docs/screenshots/admin.png) |
+
+**Thème sombre** — appliqué automatiquement selon le réglage du système, ou forcé avec le
+bouton en haut à droite :
+
+| Poste agent (sombre) | Administration (sombre) |
+| --- | --- |
+| ![Poste agent, thème sombre](docs/screenshots/poste-sombre.png) | ![Administration, thème sombre](docs/screenshots/admin-sombre.png) |
 
 **Accueil** — choix de l'interface à ouvrir :
 
 ![Accueil](docs/screenshots/accueil.png)
+
+## 🎨 Charte graphique
+
+| Élément | Valeur |
+| --- | --- |
+| Couleur principale | Bleu marine `#14285A` par défaut, remplacée par celle du client |
+| Couleur d'accent | Or `#D4A437` par défaut (appel en cours, guichet à rejoindre) |
+| Police | Inter (repli : police système) |
+| Thèmes | Clair par défaut, sombre automatique (`prefers-color-scheme`) ou forcé ; écran mural toujours sombre |
+| Logo | [`public/shared/logo.svg`](public/shared/logo.svg) — sert aussi de favicon |
+| Icônes | Sprite SVG [`public/shared/icones.svg`](public/shared/icones.svg) (interfaces, services, actions) |
+
+Toutes les couleurs sont des variables CSS définies dans
+[`public/shared/style.css`](public/shared/style.css) : changer la couleur de marque se fait à
+un seul endroit, et sont dérivées des deux couleurs du client (`--marque`, `--marque-2`)
+appliquées par [`public/shared/marque.js`](public/shared/marque.js).
+L'icône d'un service est choisie d'après son code dans `public/shared/theme.js`
+(`iconeService`) ; un service inconnu reçoit une icône de ticket générique.
+
+## 🏦 Personnalisation client (marque et publicité)
+
+Les écrans publics (borne et écran mural) affichent l'identité du client de l'agence —
+par exemple une banque — et ses messages publicitaires. Tout se règle dans
+**Administration → Personnalisation client**, puis « Enregistrer et publier » : les écrans
+ouverts se mettent à jour immédiatement (WebSocket), sans rechargement.
+
+![Personnalisation client](docs/screenshots/personnalisation.png)
+
+| Réglage | Effet |
+| --- | --- |
+| Nom, slogan | En-tête de tous les écrans et ticket imprimé |
+| Logo | Image PNG, JPEG, WebP, GIF ou SVG (réduite automatiquement). Sans logo : initiales du client |
+| Couleur principale | En-têtes, boutons, bandeau haut, fond teinté de l'écran mural |
+| Couleur secondaire | Bandeau défilant, accents ; appel en cours sur le mural si assez visible |
+| Rotation | Durée d'affichage de chaque message (3 à 120 s) |
+
+La couleur du texte (blanc ou foncé) est calculée automatiquement pour rester lisible ;
+sur l'écran mural, la couleur de l'appel en cours est choisie parmi les couleurs du
+client selon son contraste avec le fond.
+
+**Zones publicitaires** — chaque message choisit ses zones et ses écrans :
+
+| Zone | Borne | Écran mural |
+| --- | --- | --- |
+| `haut` | Bandeau sous l'en-tête, messages en rotation | idem, en grand |
+| `lateral` | Panneau à droite des services (avec image) | Sous les derniers appels (avec image) |
+| `bas` | Bandeau défilant en pied d'écran | Bandeau défilant (remplace la consigne) |
+| `ticket` | Message imprimé sur le ticket | — |
+| `veille` | Écran de veille plein écran après inactivité | — |
+
+Une zone sans message actif est masquée.
+
+**Animations publicitaires** — chaque message peut porter un visuel : image (PNG, JPEG,
+WebP, SVG), **GIF animé** (conservé tel quel) ou **vidéo MP4 / WebM** (lue sans son, en
+lecture automatique ; 50 Mo maximum). Les fichiers sont envoyés depuis l'administration
+et stockés dans `server/db/medias/` (variable `DOSSIER_MEDIAS`) ; ceux qui ne servent
+plus sont supprimés à la publication suivante.
+
+| Réglage | Valeurs |
+| --- | --- |
+| Transition entre messages | Fondu enchaîné, glissement, zoom (avec zoom lent sur les images), aucune |
+| Durée d'affichage | Par défaut pour tous les messages, ou propre à un message ; une vidéo est lue jusqu'au bout |
+| Vitesse du bandeau défilant | Lente, normale, rapide |
+| Écran de veille (borne) | Après N secondes d'inactivité (0 = désactivé) ; le toucher qui réveille la borne ne prend pas de ticket. Aperçu : `/borne/?veille` |
+
+Les animations sont désactivées si le système demande de réduire les mouvements
+(`prefers-reduced-motion`). Des **modèles** sont fournis dans
+[`server/marques/`](server/marques/) (`defaut.json`, `uba-cameroun.json` — exemple
+avec des textes à remplacer) et se chargent depuis l'administration. La configuration
+publiée est enregistrée dans `server/db/marque.json` (variable `CHEMIN_MARQUE`), hors
+du dépôt git ; « Revenir au modèle par défaut » la supprime.
+
+API : `GET /api/marque`, `PUT /api/marque`, `DELETE /api/marque`, `POST /api/medias`
+(corps brut, type MIME en `Content-Type`),
+`GET /api/marque/modeles`, `GET /api/marque/modeles/:id`.
+
+> ⚠️ L'administration n'est pas protégée par mot de passe : limitez son accès au réseau
+> interne de l'agence.
 
 ## 🚀 Démarrage rapide
 
@@ -69,6 +164,7 @@ Puis ouvrir dans un navigateur :
 - Borne : <http://localhost:3000/borne/>
 - Poste agent : <http://localhost:3000/poste/>
 - Écran mural : <http://localhost:3000/mural/>
+- Administration : <http://localhost:3000/admin/>
 
 > 💡 **Démo** : ouvrez la borne, le poste et l'écran mural côte à côte. Prenez un ticket
 > sur la borne → il apparaît dans la file du poste ; cliquez « Appeler le suivant » →
@@ -83,7 +179,8 @@ Puis ouvrir dans un navigateur :
 ## 🏗️ Architecture en 3 couches
 
 ```
-public/              ← PRÉSENTATION : IHM Borne / Poste agent / Écran mural
+public/              ← PRÉSENTATION : IHM Borne / Poste agent / Écran mural / Admin
+public/shared/       ← Charte : style.css (jetons de couleur), logo, icônes, thème
 server/api/          ← Contrôleurs HTTP minces (traduisent HTTP ⇄ métier)
 server/ws/           ← Adaptateur WebSocket (patron Observateur)
 server/metier/       ← MÉTIER : GestionnaireFile, GestionHabilitation,
@@ -122,6 +219,8 @@ Copier `.env.example` en `.env` (ou exporter les variables). Principales options
 | Variable | Défaut | Description |
 | --- | --- | --- |
 | `PORT` | `3000` | Port HTTP |
+| `CHEMIN_MARQUE` | `server/db/marque.json` | Fichier de la personnalisation client publiée |
+| `DOSSIER_MEDIAS` | `server/db/medias/` | Images, GIF et vidéos publicitaires envoyés |
 | `DB_DRIVER` | `sqlite` | `sqlite` (dev) ou `mysql` (cible) |
 | `DELAI_ABANDON_MIN` | `5` | Délai (min) avant qu'un ticket appelé soit abandonné si le client ne se présente pas |
 | `MYSQL_*` | — | Hôte, port, user, mot de passe, base (si `DB_DRIVER=mysql`) |
@@ -167,7 +266,8 @@ identique — la conception était indépendante de la technique.
 npm test
 ```
 
-`test/recette.test.js` implémente les tests **T1 → T8** (sur SQLite en mémoire).
+`test/recette.test.js` implémente les tests **T1 → T8** (sur SQLite en mémoire) ;
+`test/marque.test.js` couvre la personnalisation client (validation, modèles, médias, animations).
 Pour vérifier l'adaptateur MySQL, voir `npm run test:mysql` ci-dessus.
 
 ## 🖥️ Déploiement Windows
