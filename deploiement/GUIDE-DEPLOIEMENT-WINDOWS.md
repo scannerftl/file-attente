@@ -76,6 +76,8 @@ adaptez :
   (souvent `root` / *vide*). **En production, créez plutôt un utilisateur dédié**
   avec un mot de passe (voir « Sécurité » plus bas).
 - `MYSQL_DATABASE=file_attente` (celle créée à l'étape 2).
+- `ADMIN_PASSWORD` : le mot de passe de la page `/admin/` (8 caractères minimum,
+  lettres et chiffres). **Tant qu'il est vide, l'administration est verrouillée.**
 - `PORT=3000` (laissez 3000 ; **n'utilisez pas 80**, déjà pris par l'Apache de
   Wamp).
 
@@ -156,6 +158,12 @@ http://192.168.x.x:3000/poste/?matricule=A001&guichet=1
   ```
   puis dans `config.env.bat` : `set MYSQL_USER=file_app` et
   `set MYSQL_PASSWORD=un_mot_de_passe_solide`.
+- **Administration** : `/admin/` demande le mot de passe `ADMIN_PASSWORD`. Pour le
+  changer, modifiez `config.env.bat`, puis relancez `5-demarrer.bat`. Avec le
+  service Windows, relancez `6-installer-service.bat` en administrateur, puis
+  `nssm restart FileAttente`.
+- Les échanges sont en HTTP non chiffré : utilisez un mot de passe réservé à cet
+  usage. La borne et le poste agent ne demandent pas de connexion.
 - Le serveur Node écoute sur `0.0.0.0` (tout le réseau). Si vous voulez le
   restreindre, ajustez `HOST` dans `config.env.bat`.
 - MySQL n'a pas besoin d'être exposé au réseau : il reste sur `localhost`, seul
@@ -182,7 +190,7 @@ http://192.168.x.x:3000/poste/?matricule=A001&guichet=1
 ```
 1-installer-dependances.bat          (une fois)
    → phpMyAdmin : CREATE DATABASE file_attente ...
-   → éditer config.env.bat (identifiants MySQL)
+   → éditer config.env.bat (identifiants MySQL, ADMIN_PASSWORD)
 2-initialiser-base-mysql.bat         (une fois)
 3-tester-mysql.bat                   (facultatif)
 4-ouvrir-pare-feu.bat                (EN ADMIN, une fois)

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Connexion — File d'attente</title>
+  <link rel="icon" type="image/svg+xml" href="/shared/logo.svg" />
+  <link rel="stylesheet" href="/shared/style.css" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+  <script src="/shared/theme.js"></script>
+  <script src="/shared/marque.js"></script>
+</head>
+<body class="admin">
+  <header class="barre">
+    <a class="marque" href="/">
+      <span class="marque-logo" data-marque="logo"><img src="/shared/logo.svg" alt="" /></span>
+      <span class="marque-texte"><span class="marque-nom" data-marque="nom">Agence</span><span class="marque-sous">Gestion de file d'attente</span></span>
+    </a>
+    <div class="barre-actions">
+      <a href="/" class="btn btn-secondaire btn-s"><svg class="ico ico-s"><use href="/shared/icones.svg#i-retour"/></svg> Accueil</a>
+      <button id="btn-theme" class="btn-icone" type="button"></button>
+    </div>
+  </header>
+
+  <main class="connexion">
+    <form id="form-connexion" class="carte connexion-carte">
+      <h1>Administration</h1>
+      <label for="mot-de-passe">Mot de passe</label>
+      <input type="password" id="mot-de-passe" class="champ" autocomplete="current-password" required autofocus />
+      <button id="btn-connexion" class="btn btn-primaire" type="submit">Se connecter</button>
+      <p id="connexion-message" class="connexion-message" role="alert"></p>
+    </form>
+  </main>
+
+  <script src="/shared/api.js"></script>
+  <script src="/admin/connexion.js"></script>
+</body>
+</html>

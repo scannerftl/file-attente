@@ -11,10 +11,16 @@ const { NB_APPELS_RECENTS, DELAI_ABANDON_MIN } = require('../config');
  * Statistiques). Aucune requête SQL, aucune règle de gestion ici.
  *
  * @param {object} ctx  contexte assemblé (voir contexte.js)
+ * @param {object} auth authentification de l'administration (voir authAdmin.js)
  */
-function creerRoutes(ctx) {
+function creerRoutes(ctx, auth) {
   const { gestionnaire, statistiques, dao, marque } = ctx;
   const r = express.Router();
+
+  // Connexion administrateur, puis garde : tout ce qui n'est pas explicitement
+  // public (borne, poste, mural) exige une session.
+  r.use('/admin', auth.routes);
+  r.use(auth.protegerApi);
 
   // Enveloppe async : erreurs métier → 400, autres → 500.
   const geree = (fn) => async (req, res) => {

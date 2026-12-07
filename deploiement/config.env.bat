@@ -15,6 +15,10 @@ REM  Mot de passe root de MySQL Wamp (VIDE par defaut sur une install neuve).
 set MYSQL_PASSWORD=
 set MYSQL_DATABASE=file_attente
 
+REM --- Mot de passe de la page /admin/ (8 caracteres minimum, lettres et chiffres).
+REM  Vide = administration verrouillee. Ne publiez pas ce fichier une fois rempli.
+set ADMIN_PASSWORD=
+
 REM --- Port d'ecoute du serveur Node (evitez 80 : deja pris par Apache/Wamp) ---
 set PORT=3000
 

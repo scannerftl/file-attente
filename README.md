@@ -39,7 +39,7 @@ fidèlement les modèles (MCT/MOT, diagramme de classes, séquences, états, con
 | 🎟️ **Borne** | `/borne/` | Le client choisit un service et retire un ticket numéroté |
 | 👩‍💼 **Poste agent** | `/poste/` | L'agent (avec son guichet) appelle le suivant, signale le client présent et clôture les tickets |
 | 📺 **Écran mural** | `/mural/` | Affiche le ticket appelé et les derniers appels, actualisé en temps réel |
-| 📊 **Administration** | `/admin/` | Statistiques du jour, services, agents, guichets, habilitations, purge des abandons |
+| 📊 **Administration** | `/admin/` | Statistiques du jour, services, agents, guichets, habilitations, purge des abandons (protégée par mot de passe, voir `ADMIN_PASSWORD`) |
 
 ## 🖼️ Aperçu
 
@@ -219,6 +219,7 @@ Copier `.env.example` en `.env` (ou exporter les variables). Principales options
 | Variable | Défaut | Description |
 | --- | --- | --- |
 | `PORT` | `3000` | Port HTTP |
+| `ADMIN_PASSWORD` | — | Mot de passe de `/admin/` (8 caractères minimum). Absent : administration verrouillée |
 | `CHEMIN_MARQUE` | `server/db/marque.json` | Fichier de la personnalisation client publiée |
 | `DOSSIER_MEDIAS` | `server/db/medias/` | Images, GIF et vidéos publicitaires envoyés |
 | `DB_DRIVER` | `sqlite` | `sqlite` (dev) ou `mysql` (cible) |

@@ -14,6 +14,9 @@ module.exports = {
   // de l'entreprise (pas seulement en local). Mettre 127.0.0.1 pour restreindre.
   HOST: process.env.HOST || '0.0.0.0',
 
+  // Mot de passe de l'administration (8 caractères minimum). Absent = /admin/ verrouillée.
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
+
   // --- Choix du SGBD (Partie 5.1 : SQLite en dev, MySQL en cible) ---
   // Bascule d'un simple changement de variable d'environnement, sans toucher
   // au code métier (patron DAO). Voir server/db/connexion/.

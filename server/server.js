@@ -31,6 +31,7 @@ function adressesLAN() {
 const config = require('./config');
 const { creerContexte } = require('./contexte');
 const { creerRoutes } = require('./api/routes');
+const { creerAuthAdmin } = require('./api/authAdmin');
 const { brancherWebSocket } = require('./ws/notificationWS');
 const { demarrerJobs } = require('./jobs/planificateur');
 
@@ -49,7 +50,8 @@ async function demarrer() {
   const app = express();
   // Limite relevée : la personnalisation client peut contenir des images (logo, visuels).
   app.use(express.json({ limit: '12mb' }));
-  app.use('/api', creerRoutes(ctx));
+  const auth = creerAuthAdmin({ motDePasse: config.ADMIN_PASSWORD });
+  app.use('/api', creerRoutes(ctx, auth));
 
   // Médias publicitaires envoyés depuis l'administration. Un SVG ouvert
   // directement ne peut exécuter aucun script (CSP « sandbox »).
@@ -64,6 +66,7 @@ async function demarrer() {
 
   // Couche présentation (les 3 IHM) servie en statique.
   const racinePublic = path.join(__dirname, '..', 'public');
+  app.get(['/admin', '/admin/index.html'], auth.protegerPage);
   app.use(express.static(racinePublic));
   app.get('/', (req, res) => res.sendFile(path.join(racinePublic, 'index.html')));
 
@@ -84,6 +87,9 @@ async function demarrer() {
     ];
     for (const ip of adressesLAN()) {
       lignes.push(`  Accès réseau: http://${ip}:${config.PORT}/  (borne | poste | mural)`);
+    }
+    if (!auth.configure) {
+      lignes.push('  ATTENTION   : /admin/ verrouillée (définir ADMIN_PASSWORD, 8 caractères min.)');
     }
     lignes.push('======================================================');
     console.log(lignes.join('\n'));
